@@ -159,18 +159,6 @@ if (APPLE)
 
             COMMENT "Embedding Sparkle.framework"
     )
-
-    add_custom_command(TARGET WallpapersApp POST_BUILD
-            COMMAND /usr/libexec/PlistBuddy
-            -c "Add :SUPublicEDKey string 5H6msmSptY0QG09TqAubqiRTNSWNfaYafvlMK8otKRw="
-            "$<TARGET_BUNDLE_DIR:WallpapersApp>/Contents/Info.plist"
-
-            COMMAND /usr/libexec/PlistBuddy
-            -c "Add :SUFeedURL string https://github.com/Fabio89/Wallpapers/releases/latest/download/appcast.xml"
-            "$<TARGET_BUNDLE_DIR:WallpapersApp>/Contents/Info.plist"
-
-            COMMENT "Configuring Sparkle"
-    )
 endif ()
 
 qt_add_executable(WallpaperService

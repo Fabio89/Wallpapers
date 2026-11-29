@@ -103,9 +103,12 @@ jobs:
           echo "Executable dependencies:"
           otool -L "$EXECUTABLE" | grep Sparkle
 
-      - name: Verify Sparkle metadata
+      - name: Verify Sparkle configuration
         run: |
-          plutil -p build/WallpapersApp.app/Contents/Info.plist
+          PLIST="build/WallpapersApp.app/Contents/Info.plist"
+
+          /usr/libexec/PlistBuddy -c "Print :SUPublicEDKey" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Print :SUFeedURL" "$PLIST"
 
       - name: Create DMG
         run: |
