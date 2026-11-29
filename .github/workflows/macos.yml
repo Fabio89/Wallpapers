@@ -53,12 +53,23 @@ jobs:
           mkdir -p "$SPARKLE_DIR"
           tar -xJf "$SPARKLE_ARCHIVE" -C "$SPARKLE_DIR"
 
-          SPARKLE_FRAMEWORK="$(find "$SPARKLE_DIR" -name Sparkle.framework -print -quit)"
+          # Find the standalone framework, not the copy embedded
+          # inside Sparkle's test application.
+          SPARKLE_FRAMEWORK="$(find "$SPARKLE_DIR" \
+            -path "*/Sparkle Test App.app" -prune -o \
+            -name Sparkle.framework -print -quit)"
 
           if [ -z "$SPARKLE_FRAMEWORK" ]; then
-            echo "Sparkle.framework was not found in the archive"
+            echo "Standalone Sparkle.framework was not found"
             exit 1
           fi
+
+          if [ ! -f "$SPARKLE_FRAMEWORK/Headers/Sparkle.h" ]; then
+            echo "Sparkle.h was not found in $SPARKLE_FRAMEWORK"
+            exit 1
+          fi
+
+          echo "Using Sparkle framework: $SPARKLE_FRAMEWORK"
 
           echo "SPARKLE_FRAMEWORK_DIR=$(dirname "$SPARKLE_FRAMEWORK")" >> "$GITHUB_ENV"
 
