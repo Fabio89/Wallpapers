@@ -115,3 +115,18 @@ target_link_libraries(WallpaperService
         WallpapersCore
         Qt6::Core
 )
+
+if (APPLE)
+    add_dependencies(WallpapersApp WallpaperService)
+
+    add_custom_command(TARGET WallpapersApp POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory
+            "$<TARGET_BUNDLE_DIR:WallpapersApp>/Contents/Helpers"
+
+            COMMAND ${CMAKE_COMMAND} -E copy
+            "$<TARGET_FILE:WallpaperService>"
+            "$<TARGET_BUNDLE_DIR:WallpapersApp>/Contents/Helpers/WallpaperService"
+
+            COMMENT "Embedding WallpaperService into WallpapersApp bundle"
+    )
+endif ()

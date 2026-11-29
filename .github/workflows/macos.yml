@@ -85,3 +85,8 @@ jobs:
           target_commitish: ${{ github.sha }}
           files: build/Wallpapers.dmg
           generate_release_notes: true
+
+      - name: Verify application bundle
+        run: |
+          find build/WallpapersApp.app/Contents -maxdepth 2 -type f -print
+          test -x build/WallpapersApp.app/Contents/Helpers/WallpaperService
