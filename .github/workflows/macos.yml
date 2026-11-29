@@ -40,11 +40,34 @@ jobs:
       - name: Check Qt tools
         run: ls -la "$RUNNER_TEMP/Qt/6.11.2/macos/bin"
 
+      - name: Download Sparkle
+        run: |
+          SPARKLE_VERSION=2.10.1
+          SPARKLE_ARCHIVE="$RUNNER_TEMP/Sparkle-$SPARKLE_VERSION.tar.xz"
+          SPARKLE_DIR="$RUNNER_TEMP/Sparkle"
+
+          curl --fail --location --retry 3 \
+            "https://github.com/sparkle-project/Sparkle/releases/download/$SPARKLE_VERSION/Sparkle-$SPARKLE_VERSION.tar.xz" \
+            --output "$SPARKLE_ARCHIVE"
+
+          mkdir -p "$SPARKLE_DIR"
+          tar -xJf "$SPARKLE_ARCHIVE" -C "$SPARKLE_DIR"
+
+          SPARKLE_FRAMEWORK="$(find "$SPARKLE_DIR" -name Sparkle.framework -print -quit)"
+
+          if [ -z "$SPARKLE_FRAMEWORK" ]; then
+            echo "Sparkle.framework was not found in the archive"
+            exit 1
+          fi
+
+          echo "SPARKLE_FRAMEWORK_DIR=$(dirname "$SPARKLE_FRAMEWORK")" >> "$GITHUB_ENV"
+
       - name: Configure CMake
         run: |
           cmake -S . -B build \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/Qt/6.11.2/macos"
+            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/Qt/6.11.2/macos" \
+            -DSPARKLE_FRAMEWORK_DIR="$SPARKLE_FRAMEWORK_DIR"
 
       - name: Compile
         run: cmake --build build --parallel
@@ -54,6 +77,19 @@ jobs:
           macdeployqt build/WallpapersApp.app \
             -qmldir=. \
             -verbose=2
+
+      - name: Verify Sparkle integration
+        run: |
+          APP="build/WallpapersApp.app"
+          EXECUTABLE="$APP/Contents/MacOS/WallpapersApp"
+
+          test -d "$APP/Contents/Frameworks/Sparkle.framework"
+
+          echo "Sparkle framework:"
+          ls -la "$APP/Contents/Frameworks/Sparkle.framework"
+
+          echo "Executable dependencies:"
+          otool -L "$EXECUTABLE" | grep Sparkle
 
       - name: Create DMG
         run: |

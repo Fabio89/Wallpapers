@@ -7,6 +7,7 @@ if (APPLE)
     set(CMAKE_OBJCXX_STANDARD 23)
     set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
     set(CMAKE_OBJCXX_EXTENSIONS OFF)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0")
 endif ()
 
 set(CMAKE_CXX_STANDARD 26)
@@ -103,6 +104,38 @@ if (APPLE)
             MACOSX_BUNDLE_GUI_IDENTIFIER "com.fabio89.wallpapers"
             MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0.0"
             MACOSX_BUNDLE_BUNDLE_VERSION "1.0.0"
+    )
+
+    if (NOT DEFINED SPARKLE_FRAMEWORK_DIR)
+        message(FATAL_ERROR "SPARKLE_FRAMEWORK_DIR must be provided on macOS")
+    endif ()
+
+    find_library(SPARKLE_FRAMEWORK
+            Sparkle
+            PATHS "${SPARKLE_FRAMEWORK_DIR}"
+            NO_DEFAULT_PATH
+            REQUIRED
+    )
+
+    target_link_libraries(WallpapersApp PRIVATE
+            "${SPARKLE_FRAMEWORK}"
+    )
+
+    # Allow the executable to find Sparkle inside the app bundle.
+    target_link_options(WallpapersApp PRIVATE
+            "LINKER:-rpath,@executable_path/../Frameworks"
+    )
+
+    # Embed Sparkle.framework in the application bundle.
+    add_custom_command(TARGET WallpapersApp POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory
+            "$<TARGET_BUNDLE_DIR:WallpapersApp>/Contents/Frameworks"
+
+            COMMAND ditto
+            "${SPARKLE_FRAMEWORK}"
+            "$<TARGET_BUNDLE_DIR:WallpapersApp>/Contents/Frameworks/Sparkle.framework"
+
+            COMMENT "Embedding Sparkle.framework"
     )
 endif ()
 
