@@ -1,5 +1,6 @@
 #include "MonitorIdentificationController.h"
 #include "MonitorModel.h"
+#include "Updater.h"
 #include "Core/Backend.h"
 #include "Core/ConfigManager.h"
 #include "Core/DailyWallpaperManager.h"
@@ -15,6 +16,7 @@ int main(int argc, char* argv[])
 {
     const QGuiApplication app{argc, argv};
 
+    Updater appUpdater;
     WallpaperServiceManager wallpaperServiceManager;
     ConfigManager configManager;
     Backend backend{configManager};
@@ -23,6 +25,7 @@ int main(int argc, char* argv[])
     QQmlApplicationEngine engine;
     MonitorIdentificationController identificationController{monitorModel, &engine};
 
+    engine.rootContext()->setContextProperty("appUpdater", &appUpdater);
     engine.rootContext()->setContextProperty("wallpaperServiceManager", &wallpaperServiceManager);
     engine.rootContext()->setContextProperty("configManager", &configManager);
     engine.rootContext()->setContextProperty("backend", &backend);

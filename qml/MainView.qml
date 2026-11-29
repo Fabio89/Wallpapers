@@ -7,6 +7,11 @@ ColumnLayout {
     anchors.margins: 24
     spacing: 12
 
+    UpdaterCard {
+        updater: appUpdater
+        visible: appUpdater.available
+    }
+
     ServiceCard {
         serviceManager: wallpaperServiceManager
     }

@@ -67,7 +67,8 @@ jobs:
           cmake -S . -B build \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/Qt/6.11.2/macos" \
-            -DSPARKLE_FRAMEWORK_DIR="$SPARKLE_FRAMEWORK_DIR"
+            -DSPARKLE_FRAMEWORK_DIR="$SPARKLE_FRAMEWORK_DIR" \
+            -DWALLPAPERS_BUILD_VERSION="${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
 
       - name: Compile
         run: cmake --build build --parallel
@@ -90,6 +91,10 @@ jobs:
 
           echo "Executable dependencies:"
           otool -L "$EXECUTABLE" | grep Sparkle
+
+      - name: Verify Sparkle metadata
+        run: |
+          plutil -p build/WallpapersApp.app/Contents/Info.plist
 
       - name: Create DMG
         run: |

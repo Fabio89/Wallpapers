@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+        "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+    <dict>
+        <key>CFBundleDevelopmentRegion</key>
+        <string>en</string>
+
+        <key>CFBundleExecutable</key>
+        <string>WallpapersApp</string>
+
+        <key>CFBundleIdentifier</key>
+        <string>com.fabio89.wallpapers</string>
+
+        <key>CFBundleInfoDictionaryVersion</key>
+        <string>6.0</string>
+
+        <key>CFBundleName</key>
+        <string>Wallpapers</string>
+
+        <key>CFBundlePackageType</key>
+        <string>APPL</string>
+
+        <key>CFBundleShortVersionString</key>
+        <string>@WALLPAPERS_VERSION@</string>
+
+        <key>CFBundleVersion</key>
+        <string>@WALLPAPERS_BUILD_VERSION@</string>
+
+        <key>LSMinimumSystemVersion</key>
+        <string>12.0</string>
+
+        <key>NSPrincipalClass</key>
+        <string>NSApplication</string>
+
+        <key>NSHighResolutionCapable</key>
+        <true/>
+
+        <!-- Sparkle configuration -->
+
+        <key>SUFeedURL</key>
+        <string>https://github.com/Fabio89/Wallpapers/releases/latest/download/appcast.xml</string>
+
+        <key>SUPublicEDKey</key>
+        <string>5H6msmSptY0QG09TqAubqiRTNSWNfaYafvlMK8otKRw=</string>
+
+        <key>SUEnableAutomaticChecks</key>
+        <false/>
+    </dict>
+</plist>

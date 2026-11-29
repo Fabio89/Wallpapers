@@ -18,7 +18,7 @@ Frame {
 
             Label {
                 text: "Background service"
-                font.pixelSize: 18
+                font.pixelSize: 15
                 font.bold: true
             }
 

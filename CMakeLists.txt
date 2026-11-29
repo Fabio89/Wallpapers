@@ -2,6 +2,12 @@ cmake_minimum_required(VERSION 4.3)
 
 project(Wallpapers LANGUAGES CXX)
 
+set(WALLPAPERS_VERSION "1.0.0")
+
+if (NOT DEFINED WALLPAPERS_BUILD_VERSION)
+    set(WALLPAPERS_BUILD_VERSION "1.0.0")
+endif ()
+
 if (APPLE)
     enable_language(OBJCXX)
     set(CMAKE_OBJCXX_STANDARD 23)
@@ -76,7 +82,23 @@ qt_add_executable(WallpapersApp
         src/GUI/MonitorIdentificationController.h
         src/GUI/MonitorModel.cpp
         src/GUI/MonitorModel.h
+        src/GUI/Updater.h
 )
+
+if (APPLE)
+    target_sources(WallpapersApp PRIVATE
+            src/GUI/Updater_MacOS.mm
+    )
+
+    set_source_files_properties(
+            src/GUI/Updater_MacOS.mm
+            PROPERTIES COMPILE_OPTIONS "-fobjc-arc"
+    )
+else ()
+    target_sources(WallpapersApp PRIVATE
+            src/GUI/Updater_NonMac.cpp
+    )
+endif ()
 
 qt_add_qml_module(WallpapersApp
         URI Wallpapers
@@ -88,6 +110,7 @@ qt_add_qml_module(WallpapersApp
         qml/MonitorCard.qml
         qml/MonitorIdentify.qml
         qml/components/ServiceCard.qml
+        qml/components/UpdaterCard.qml
 )
 
 target_link_libraries(WallpapersApp
@@ -102,8 +125,9 @@ if (APPLE)
     set_target_properties(WallpapersApp PROPERTIES
             MACOSX_BUNDLE TRUE
             MACOSX_BUNDLE_GUI_IDENTIFIER "com.fabio89.wallpapers"
-            MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0.0"
-            MACOSX_BUNDLE_BUNDLE_VERSION "1.0.0"
+            MACOSX_BUNDLE_SHORT_VERSION_STRING "${WALLPAPERS_VERSION}"
+            MACOSX_BUNDLE_BUNDLE_VERSION "${WALLPAPERS_BUILD_VERSION}"
+            MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Info.plist.in"
     )
 
     if (NOT DEFINED SPARKLE_FRAMEWORK_DIR)
@@ -121,12 +145,10 @@ if (APPLE)
             "${SPARKLE_FRAMEWORK}"
     )
 
-    # Allow the executable to find Sparkle inside the app bundle.
     target_link_options(WallpapersApp PRIVATE
             "LINKER:-rpath,@executable_path/../Frameworks"
     )
 
-    # Embed Sparkle.framework in the application bundle.
     add_custom_command(TARGET WallpapersApp POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E make_directory
             "$<TARGET_BUNDLE_DIR:WallpapersApp>/Contents/Frameworks"
