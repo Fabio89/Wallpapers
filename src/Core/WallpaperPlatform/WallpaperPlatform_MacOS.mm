@@ -3,7 +3,7 @@
 #import <AppKit/NSWorkspace.h>
 #import <AppKit/NSScreen.h>
 
-#include "Logging.h"
+#include "Core/Logging.h"
 #include <QDebug>
 #include <QFileInfo>
 #include <QUrl>
