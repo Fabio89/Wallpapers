@@ -113,29 +113,10 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ -z "${SPARKLE_EDDSA_PRIVATE_KEY:-}" ]; then
+          if [ -z "$SPARKLE_EDDSA_PRIVATE_KEY" ]; then
             echo "SPARKLE_EDDSA_PRIVATE_KEY is not configured"
             exit 1
           fi
-
-          KEY_FILE="$RUNNER_TEMP/sparkle_private_key"
-          trap 'rm -f "$KEY_FILE"' EXIT
-
-          printf '%s' "$SPARKLE_EDDSA_PRIVATE_KEY" > "$KEY_FILE"
-
-          echo "Importing Sparkle signing key into the runner's Keychain..."
-          "$SPARKLE_BIN/generate_keys" -f "$KEY_FILE"
-
-          # Verify that the imported key matches the public key embedded in the app.
-          ACTUAL_PUBLIC_KEY="$("$SPARKLE_BIN/generate_keys" -p)"
-          EXPECTED_PUBLIC_KEY="5H6msmSptY0QG09TqAubqiRTNSWNfaYafvlMK8otKRw="
-
-          if [ "$ACTUAL_PUBLIC_KEY" != "$EXPECTED_PUBLIC_KEY" ]; then
-            echo "Sparkle signing key does not match the app's public key"
-            exit 1
-          fi
-
-          echo "Sparkle signing key verified."
 
           UPDATES_DIR="$RUNNER_TEMP/sparkle-updates"
           mkdir -p "$UPDATES_DIR"
@@ -145,11 +126,14 @@ jobs:
             build/WallpapersApp.app \
             "$UPDATES_DIR/Wallpapers-macOS.zip"
 
-          echo "Generating appcast..."
-          "$SPARKLE_BIN/generate_appcast" \
-            --download-url-prefix \
-            "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/" \
-            "$UPDATES_DIR"
+          echo "Generating signed appcast..."
+
+          printf '%s' "$SPARKLE_EDDSA_PRIVATE_KEY" | \
+            "$SPARKLE_BIN/generate_appcast" \
+              --ed-key-file - \
+              --download-url-prefix \
+              "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/" \
+              "$UPDATES_DIR"
 
           cp "$UPDATES_DIR/Wallpapers-macOS.zip" build/
           cp "$UPDATES_DIR/appcast.xml" build/
