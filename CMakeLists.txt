@@ -49,13 +49,6 @@ if (APPLE)
             "-framework AppKit"
     )
 
-    set_target_properties(WallpapersCore PROPERTIES
-            MACOSX_BUNDLE TRUE
-            MACOSX_BUNDLE_GUI_IDENTIFIER "com.yourname.wallpapers"
-            MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0.0"
-            MACOSX_BUNDLE_BUNDLE_VERSION "1.0.0"
-    )
-
 elseif (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_sources(WallpapersCore PRIVATE
             src/Core/WallpaperPlatform/WallpaperPlatform_Linux.cpp
@@ -103,6 +96,15 @@ target_link_libraries(WallpapersApp
         Qt6::Qml
         Qt6::Network
 )
+
+if (APPLE)
+    set_target_properties(WallpapersApp PROPERTIES
+            MACOSX_BUNDLE TRUE
+            MACOSX_BUNDLE_GUI_IDENTIFIER "com.fabio89.wallpapers"
+            MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0.0"
+            MACOSX_BUNDLE_BUNDLE_VERSION "1.0.0"
+    )
+endif ()
 
 qt_add_executable(WallpaperService
         src/Service/main.cpp
