@@ -72,6 +72,22 @@ jobs:
           echo "Using Sparkle framework: $SPARKLE_FRAMEWORK"
 
           echo "SPARKLE_FRAMEWORK_DIR=$(dirname "$SPARKLE_FRAMEWORK")" >> "$GITHUB_ENV"
+          
+          GENERATE_APPCAST="$(find "$SPARKLE_DIR" -name generate_appcast -print -quit)"
+
+          if [ -z "$GENERATE_APPCAST" ]; then
+          echo "generate_appcast was not found"
+          exit 1
+          fi
+          
+          SPARKLE_BIN="$(dirname "$GENERATE_APPCAST")"
+          
+          if [ ! -x "$SPARKLE_BIN/generate_keys" ]; then
+          echo "generate_keys was not found in $SPARKLE_BIN"
+          exit 1
+          fi
+          
+          echo "SPARKLE_BIN=$SPARKLE_BIN" >> "$GITHUB_ENV"
 
       - name: Configure CMake
         run: |
@@ -89,6 +105,57 @@ jobs:
           macdeployqt build/WallpapersApp.app \
             -qmldir=. \
             -verbose=2
+
+      - name: Create Sparkle update archive and appcast
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          SPARKLE_EDDSA_PRIVATE_KEY: ${{ secrets.SPARKLE_EDDSA_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${SPARKLE_EDDSA_PRIVATE_KEY:-}" ]; then
+            echo "SPARKLE_EDDSA_PRIVATE_KEY is not configured"
+            exit 1
+          fi
+
+          KEY_FILE="$RUNNER_TEMP/sparkle_private_key"
+          trap 'rm -f "$KEY_FILE"' EXIT
+
+          printf '%s' "$SPARKLE_EDDSA_PRIVATE_KEY" > "$KEY_FILE"
+
+          echo "Importing Sparkle signing key into the runner's Keychain..."
+          "$SPARKLE_BIN/generate_keys" -f "$KEY_FILE"
+
+          # Verify that the imported key matches the public key embedded in the app.
+          ACTUAL_PUBLIC_KEY="$("$SPARKLE_BIN/generate_keys" -p)"
+          EXPECTED_PUBLIC_KEY="5H6msmSptY0QG09TqAubqiRTNSWNfaYafvlMK8otKRw="
+
+          if [ "$ACTUAL_PUBLIC_KEY" != "$EXPECTED_PUBLIC_KEY" ]; then
+            echo "Sparkle signing key does not match the app's public key"
+            exit 1
+          fi
+
+          echo "Sparkle signing key verified."
+
+          UPDATES_DIR="$RUNNER_TEMP/sparkle-updates"
+          mkdir -p "$UPDATES_DIR"
+
+          echo "Creating ZIP archive..."
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/WallpapersApp.app \
+            "$UPDATES_DIR/Wallpapers-macOS.zip"
+
+          echo "Generating appcast..."
+          "$SPARKLE_BIN/generate_appcast" \
+            --download-url-prefix \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/" \
+            "$UPDATES_DIR"
+
+          cp "$UPDATES_DIR/Wallpapers-macOS.zip" build/
+          cp "$UPDATES_DIR/appcast.xml" build/
+
+          echo "Generated update files:"
+          ls -lh build/Wallpapers-macOS.zip build/appcast.xml
 
       - name: Verify Sparkle integration
         run: |
@@ -130,6 +197,8 @@ jobs:
           path: |
             build/WallpapersApp.app
             build/Wallpapers.dmg
+            build/Wallpapers-macOS.zip
+            build/appcast.xml
           if-no-files-found: error
 
       - name: Publish release
@@ -138,7 +207,10 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           target_commitish: ${{ github.sha }}
-          files: build/Wallpapers.dmg
+          files: |
+            build/Wallpapers.dmg
+            build/Wallpapers-macOS.zip
+            build/appcast.xml
           generate_release_notes: true
 
       - name: Verify application bundle
