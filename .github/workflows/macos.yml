@@ -111,6 +111,23 @@ jobs:
             -executable="$HELPER" \
             -verbose=2
 
+      - name: Inspect WallpaperService deployment
+        run: |
+          APP="build/WallpapersApp.app"
+          HELPER="$APP/Contents/Helpers/WallpaperService"
+
+          echo "=== Helper dependencies ==="
+          otool -L "$HELPER"
+
+          echo "=== Helper RPATH ==="
+          otool -l "$HELPER" | grep -A3 LC_RPATH
+
+          echo "=== Bundled QtQuick ==="
+          ls -la "$APP/Contents/Frameworks/QtQuick.framework" || true
+
+          echo "=== References to runner Qt installation ==="
+          otool -L "$HELPER" | grep "$RUNNER_TEMP/Qt" || true
+
       - name: Verify Qt deployment
         run: |
           APP="build/WallpapersApp.app"
