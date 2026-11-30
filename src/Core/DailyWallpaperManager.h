@@ -13,7 +13,7 @@ class DailyWallpaperManager : public QObject
 public:
     explicit DailyWallpaperManager(Backend& backend, QObject* parent = nullptr);
     Q_INVOKABLE QFuture<void> loadOrGenerateDailySelection();
-    Q_INVOKABLE void applyDailySelection();
+    Q_INVOKABLE QFuture<void> applyDailySelection();
 
     QStringList assignments() const;
 

@@ -34,7 +34,7 @@ DailyWallpaperManager::DailyWallpaperManager
     QObject* parent
 )
     : QObject(parent),
-      m_backend(backend)
+    m_backend(backend)
 {
 }
 
@@ -81,21 +81,32 @@ QFuture<void> DailyWallpaperManager::loadOrGenerateDailySelection()
     });
 }
 
-void DailyWallpaperManager::applyDailySelection()
+QFuture<void> DailyWallpaperManager::applyDailySelection()
 {
+    auto promise = std::make_shared<QPromise<void>>();
+    promise->start();
+
+    QFuture<void> future = promise->future();
+
     const QList<QScreen*> screens = QGuiApplication::screens();
 
     if (screens.isEmpty())
     {
         LOG_WARNING() << "No screens detected. Is the service running in a graphical session?";
-        return;
+        promise->finish();
+        return future;
     }
 
     if (!m_state)
     {
         LOG_WARNING() << "No daily wallpaper selection available.";
-        return;
+        promise->finish();
+        return future;
     }
+
+    auto remaining = std::make_shared<std::atomic<qsizetype>>(0);
+    auto mutex = std::make_shared<std::mutex>();
+    auto completed = std::make_shared<bool>(false);
 
     for (qsizetype i = 0; i < screens.count(); ++i)
     {
@@ -105,13 +116,57 @@ void DailyWallpaperManager::applyDailySelection()
             break;
         }
 
+        ++(*remaining);
+    }
+
+    if (*remaining == 0)
+    {
+        promise->finish();
+        return future;
+    }
+
+    auto onCompleted = [promise, remaining, mutex, completed]
+    {
+        std::lock_guard lock(*mutex);
+
+        if (*completed)
+            return;
+
+        if (--(*remaining) == 0)
+        {
+            *completed = true;
+            promise->finish();
+        }
+    };
+
+    auto onFailed = [promise, mutex, completed](const std::exception& exception)
+    {
+        std::lock_guard lock(*mutex);
+
+        if (*completed)
+            return;
+
+        *completed = true;
+
+        promise->setException(std::make_exception_ptr(std::runtime_error(exception.what())));
+        promise->finish();
+    };
+
+    for (qsizetype i = 0; i < screens.size(); ++i)
+    {
         const QString assetId = m_state->assignments[i].assetId;
 
-        m_backend.ensureImageDownloaded(assetId, ImageType::Original).then([i](const QUrl& url)
-        {
-            WallpaperPlatform::setWallpaper(i, url);
-        });
+        m_backend.ensureImageDownloaded(assetId, ImageType::Original)
+            .then([i](const QUrl& url)
+            {
+                LOG_INFO() << "Applying wallpaper to screen #" << i;
+                WallpaperPlatform::setWallpaper(i, url);
+            })
+            .then(onCompleted)
+            .onFailed(onFailed);
     }
+
+    return future;
 }
 
 QStringList DailyWallpaperManager::assignments() const

@@ -143,12 +143,10 @@ namespace
         xml.writeEndElement();
 
         writeKey("StandardOutPath");
-        xml.writeTextElement("string", logDirectory() + "/service.log"
-        );
+        xml.writeTextElement("string", logDirectory() + "/WallpaperService.log");
 
         writeKey("StandardErrorPath");
-        xml.writeTextElement("string", logDirectory() + "/service-error.log"
-        );
+        xml.writeTextElement("string", logDirectory() + "/WallpaperService-error.log");
 
         xml.writeEndElement();
         xml.writeEndElement();
