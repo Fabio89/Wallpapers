@@ -30,7 +30,3 @@ void WallpaperServiceManager::uninstall()
 void WallpaperServiceManager::runNow()
 {
 }
-
-void WallpaperServiceManager::operationFailed(const QString& error)
-{
-}

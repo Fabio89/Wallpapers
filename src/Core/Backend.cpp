@@ -185,7 +185,7 @@ QFuture<QStringList> Backend::fetchImages(int count)
 
 QFuture<QUrl> Backend::ensureImageDownloaded(const QString& assetId, ImageType type)
 {
-    const QString cacheDir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + (type == ImageType::Thumbnail ? "/Thumbnails" : "/Original");
+    const QString cacheDir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/WallpaperService" + (type == ImageType::Thumbnail ? "/Thumbnails" : "/Original");
 
     if (!QDir{}.mkpath(cacheDir))
     {

@@ -23,10 +23,9 @@ public:
 
 signals:
     void statusChanged();
-
-private:
     void operationFailed(const QString& error);
 
+private:
     bool m_installed = false;
     bool m_running = false;
     bool m_busy = false;

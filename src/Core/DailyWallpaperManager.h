@@ -3,7 +3,6 @@
 #include <QFuture>
 #include <qtmetamacros.h>
 
-class WallpaperApplier;
 class QQmlEngine;
 class MonitorModel;
 class Backend;
@@ -12,13 +11,17 @@ class DailyWallpaperManager : public QObject
 {
     Q_OBJECT
 public:
-    DailyWallpaperManager(Backend& backend, WallpaperApplier& wallpaperApplier, QObject* parent);
-    Q_INVOKABLE void loadOrGenerateDailySelection();
+    explicit DailyWallpaperManager(Backend& backend, QObject* parent = nullptr);
+    Q_INVOKABLE QFuture<void> loadOrGenerateDailySelection();
     Q_INVOKABLE void applyDailySelection();
+
+    QStringList assignments() const;
+
+signals:
+    void dailySelectionChanged();
 
 private:
     QFuture<QJsonObject> ensureDailySelection();
-    void applyWallpaperPreview();
 
     struct Assignment
     {
@@ -32,7 +35,6 @@ private:
     };
 
     Backend& m_backend;
-    WallpaperApplier& m_wallpaperApplier;
     std::optional<State> m_state;
 
     int m_numImagesToFetch{10};

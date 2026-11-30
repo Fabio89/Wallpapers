@@ -20,8 +20,8 @@ int main(int argc, char* argv[])
     WallpaperServiceManager wallpaperServiceManager;
     ConfigManager configManager;
     Backend backend{configManager};
-    MonitorModel monitorModel;
-    DailyWallpaperManager wallpaperManager{backend, monitorModel, nullptr};
+    DailyWallpaperManager wallpaperManager{backend};
+    MonitorModel monitorModel{backend, wallpaperManager};
     QQmlApplicationEngine engine;
     MonitorIdentificationController identificationController{monitorModel, &engine};
 

@@ -1,13 +1,25 @@
 #include "MonitorModel.h"
 
+#include "Core/DailyWallpaperManager.h"
 #include "Core/Logging.h"
 
 #include <QGuiApplication>
 
-MonitorModel::MonitorModel(QObject* parent) : QAbstractListModel(parent)
+#include "Core/Backend.h"
+
+MonitorModel::MonitorModel
+(
+    Backend& backend,
+    const DailyWallpaperManager& dailyWallpaperManager,
+    QObject* parent
+) :
+    QAbstractListModel(parent),
+    m_backend(backend),
+    m_dailyWallpaperManager(dailyWallpaperManager)
 {
     connect(qGuiApp, &QGuiApplication::screenAdded, this, &MonitorModel::refresh);
     connect(qGuiApp, &QGuiApplication::screenRemoved, this, &MonitorModel::refresh);
+    connect(&dailyWallpaperManager, &DailyWallpaperManager::dailySelectionChanged, this, &MonitorModel::applyWallpaperPreview);
     refresh();
 }
 
@@ -104,7 +116,37 @@ QStringList MonitorModel::monitorIds() const
     return list;
 }
 
-void MonitorModel::applyWallpaper(const QString& monitorId, const QUrl& imageUrl)
+void MonitorModel::applyWallpaperPreview()
+{
+    const QStringList& assignments = m_dailyWallpaperManager.assignments();
+
+    if (assignments.isEmpty())
+    {
+        LOG_WARNING() << "No daily wallpaper selection available.";
+        return;
+    }
+
+    const QStringList ids = monitorIds();
+
+    for (qsizetype i = 0; i < ids.count(); ++i)
+    {
+        if (assignments.count() <= i)
+        {
+            LOG_WARNING() << "No assignment found for monitor #" << i;
+            break;
+        }
+
+        const QString monitorId = ids[i];
+        const QString assetId = assignments[i];
+
+        m_backend.ensureImageDownloaded(assetId, ImageType::Thumbnail).then(this, [this, monitorId](const QUrl& url)
+        {
+            setThumbnailUrl(monitorId, url);
+        });
+    }
+}
+
+void MonitorModel::setThumbnailUrl(const QString& monitorId, const QUrl& imageUrl)
 {
     auto it = std::ranges::find_if(m_monitors, [monitorId](const Monitor& monitor) { return monitor.id == monitorId; });
     if (it != m_monitors.end())

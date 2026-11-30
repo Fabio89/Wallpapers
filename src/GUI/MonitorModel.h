@@ -6,7 +6,10 @@
 
 #include "Core/WallpaperApplier.h"
 
-class MonitorModel final : public QAbstractListModel, public WallpaperApplier
+class Backend;
+class DailyWallpaperManager;
+
+class MonitorModel final : public QAbstractListModel
 {
     Q_OBJECT
 
@@ -19,7 +22,7 @@ public:
         ImageUrl
     };
 
-    explicit MonitorModel(QObject* parent = nullptr);
+    explicit MonitorModel(Backend& backend, const DailyWallpaperManager& dailyWallpaperManager, QObject* parent = nullptr);
 
     int rowCount(const QModelIndex& parent) const override;
 
@@ -27,15 +30,15 @@ public:
 
     QHash<int, QByteArray> roleNames() const override;
 
-    QStringList monitorIds() const override;
-
-    void applyWallpaper(const QString& monitorId, const QUrl& imageUrl) override;
-
     Q_INVOKABLE void refresh();
 
     Q_INVOKABLE QString displayName(int index) const;
 
 private:
+    QStringList monitorIds() const;
+    void applyWallpaperPreview();
+    void setThumbnailUrl(const QString& monitorId, const QUrl& imageUrl);
+
     struct Monitor
     {
         QString id;
@@ -46,4 +49,6 @@ private:
     };
 
     QList<Monitor> m_monitors;
+    Backend& m_backend;
+    const DailyWallpaperManager& m_dailyWallpaperManager;
 };

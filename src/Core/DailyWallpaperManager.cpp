@@ -3,10 +3,10 @@
 #include "Backend.h"
 #include "Logging.h"
 #include "PersistenceUtils.h"
-#include "WallpaperApplier.h"
 #include "WallpaperPlatform/WallpaperPlatform.h"
 
 #include <QJsonArray>
+#include <QtGui/QGuiApplication>
 
 // {
 //     "date": "2026-11-02",
@@ -31,20 +31,18 @@ namespace Keys
 DailyWallpaperManager::DailyWallpaperManager
 (
     Backend& backend,
-    WallpaperApplier& wallpaperApplier,
     QObject* parent
 )
     : QObject(parent),
-      m_backend(backend),
-      m_wallpaperApplier(wallpaperApplier)
+      m_backend(backend)
 {
 }
 
-void DailyWallpaperManager::loadOrGenerateDailySelection()
+QFuture<void> DailyWallpaperManager::loadOrGenerateDailySelection()
 {
     m_state.reset();
 
-    ensureDailySelection().then(this, [this](const QFuture<QJsonObject>& future)
+    return ensureDailySelection().then(this, [this](const QFuture<QJsonObject>& future)
     {
         QJsonObject data = future.result();
 
@@ -79,28 +77,59 @@ void DailyWallpaperManager::loadOrGenerateDailySelection()
 
         m_state = {.date = std::move(selectionDate), .assignments = std::move(assignments)};
 
-        applyWallpaperPreview();
+        emit dailySelectionChanged();
     });
 }
 
 void DailyWallpaperManager::applyDailySelection()
 {
-    const QStringList monitorIds = m_wallpaperApplier.monitorIds();
-    for (int i = 0; i < monitorIds.count(); ++i)
+    const QList<QScreen*> screens = QGuiApplication::screens();
+
+    if (screens.isEmpty())
     {
-        m_backend.ensureImageDownloaded(m_state->assignments[i].assetId, ImageType::Original).then([i](const QUrl& url)
+        LOG_WARNING() << "No screens detected. Is the service running in a graphical session?";
+        return;
+    }
+
+    if (!m_state)
+    {
+        LOG_WARNING() << "No daily wallpaper selection available.";
+        return;
+    }
+
+    for (qsizetype i = 0; i < screens.count(); ++i)
+    {
+        if (i >= m_state->assignments.count())
+        {
+            LOG_WARNING() << "No assignment found for screen #" << i;
+            break;
+        }
+
+        const QString assetId = m_state->assignments[i].assetId;
+
+        m_backend.ensureImageDownloaded(assetId, ImageType::Original).then([i](const QUrl& url)
         {
             WallpaperPlatform::setWallpaper(i, url);
         });
     }
 }
 
+QStringList DailyWallpaperManager::assignments() const
+{
+    QStringList list;
+    if (m_state)
+    {
+        list.reserve(m_state->assignments.size());
+        for (const Assignment& assignment : m_state->assignments)
+            list.push_back(assignment.assetId);
+    }
+    return list;
+}
+
 QFuture<QJsonObject> DailyWallpaperManager::ensureDailySelection()
 {
     auto promise = std::make_shared<QPromise<QJsonObject>>();
     promise->start();
-
-    const QStringList monitorIds = m_wallpaperApplier.monitorIds();
 
     QJsonObject data = PersistenceUtils::loadDailyWallpapers();
     auto dateIt = data.find(Keys::date);
@@ -158,32 +187,4 @@ QFuture<QJsonObject> DailyWallpaperManager::ensureDailySelection()
     });
 
     return promise->future();
-}
-
-void DailyWallpaperManager::applyWallpaperPreview()
-{
-    const QStringList monitorIds = m_wallpaperApplier.monitorIds();
-
-    if (!m_state)
-    {
-        LOG_WARNING() << "Tried to apply wallpapers but no state was found.";
-        return;
-    }
-
-    for (int i = 0; i < monitorIds.count(); ++i)
-    {
-        if (m_state->assignments.count() <= i)
-        {
-            LOG_WARNING() << "No assignment found for monitor #" << i;
-            break;
-        }
-
-        QString monitorId = monitorIds[i];
-        QString assetId = m_state->assignments[i].assetId;
-
-        m_backend.ensureImageDownloaded(assetId, ImageType::Thumbnail).then([this, monitorId](const QUrl& url)
-        {
-            m_wallpaperApplier.applyWallpaper(monitorId, url);
-        });
-    }
 }

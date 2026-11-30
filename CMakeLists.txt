@@ -169,6 +169,7 @@ target_link_libraries(WallpaperService
         PRIVATE
         WallpapersCore
         Qt6::Core
+        Qt6::Quick
 )
 
 if (APPLE)

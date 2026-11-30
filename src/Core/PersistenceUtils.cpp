@@ -8,16 +8,6 @@
 
 namespace
 {
-    QString getFilePath(QStandardPaths::StandardLocation type, QString fileName)
-    {
-        const QString directory = QStandardPaths::writableLocation(type);
-
-        if (QDir().mkpath(directory))
-            return directory + '/' + std::move(fileName);
-
-        return "";
-    }
-
     void saveToFile(const QJsonObject& data, const QString& path)
     {
         QSaveFile file{path};
@@ -54,7 +44,13 @@ namespace
 
 QString PersistenceUtils::dailyWallpaperFilePath()
 {
-    return getFilePath(QStandardPaths::StateLocation, "daily-wallpapers.json");
+    const QString directory = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation);
+
+    if (QDir().mkpath(directory))
+        return directory + "/WallpaperService/daily-wallpapers.json";
+
+    LOG_WARNING() << "Couldn't create directory: " << directory;
+    return "";
 }
 
 void PersistenceUtils::saveDailyWallpapers(const QJsonObject& data)
@@ -65,19 +61,4 @@ void PersistenceUtils::saveDailyWallpapers(const QJsonObject& data)
 QJsonObject PersistenceUtils::loadDailyWallpapers()
 {
     return loadFromFile(dailyWallpaperFilePath());
-}
-
-QString PersistenceUtils::configFilePath()
-{
-    return getFilePath(QStandardPaths::AppConfigLocation, "daily-wallpapers-config.json");
-}
-
-void PersistenceUtils::saveConfig(const QJsonObject& data)
-{
-    saveToFile(data, configFilePath());
-}
-
-QJsonObject PersistenceUtils::loadConfig()
-{
-    return loadFromFile(configFilePath());
 }

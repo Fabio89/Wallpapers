@@ -14,8 +14,6 @@ enum class ImageType
 class Backend : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(QString selectedMonitor READ selectedMonitor NOTIFY selectedMonitorChanged)
-    Q_PROPERTY(bool connected READ connected NOTIFY connectedStatusChanged)
 
 public:
     explicit Backend(ConfigManager& config, QObject* parent = nullptr);
@@ -24,19 +22,10 @@ public:
 
     QFuture<QStringList> fetchImages(int count);
 
-    [[nodiscard]]
-    bool connected() const { return m_connected; }
-
-    [[nodiscard]]
-    const QString& selectedMonitor() const { return m_selectedMonitorName; }
-
     QFuture<QUrl> ensureImageDownloaded(const QString& assetId, ImageType type);
     QFuture<QStringList> ensureImagesDownloaded(const QStringList& assetIds, ImageType type);
 
 signals:
-    void imageUrlChanged();
-    void connectedStatusChanged();
-    void selectedMonitorChanged();
     void imagesFetched(const QStringList& assetIds);
 
 private:
@@ -48,6 +37,4 @@ private:
     ConfigManager& m_config;
 
     QNetworkAccessManager m_networkManager;
-    QString m_selectedMonitorName;
-    bool m_connected{};
 };
