@@ -44,10 +44,10 @@ namespace
 
 QString PersistenceUtils::dailyWallpaperFilePath()
 {
-    const QString directory = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation);
+    const QString directory = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + "/WallpaperService";
 
     if (QDir().mkpath(directory))
-        return directory + "/WallpaperService/daily-wallpapers.json";
+        return directory + "/daily-wallpapers.json";
 
     LOG_WARNING() << "Couldn't create directory: " << directory;
     return "";
