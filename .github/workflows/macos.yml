@@ -103,9 +103,35 @@ jobs:
 
       - name: Deploy Qt dependencies
         run: |
-          macdeployqt build/WallpapersApp.app \
+          APP="build/WallpapersApp.app"
+          HELPER="$APP/Contents/Helpers/WallpaperService"
+
+          macdeployqt "$APP" \
             -qmldir=. \
+            -executable="$HELPER" \
             -verbose=2
+
+      - name: Verify Qt deployment
+        run: |
+          APP="build/WallpapersApp.app"
+          HELPER="$APP/Contents/Helpers/WallpaperService"
+
+          echo "Helper dependencies:"
+          otool -L "$HELPER"
+
+          echo "Helper runtime paths:"
+          otool -l "$HELPER" | grep -A2 LC_RPATH
+
+          echo "Checking for bundled Qt frameworks..."
+
+          if otool -L "$HELPER" | grep -q "$RUNNER_TEMP/Qt"; then
+            echo "ERROR: Helper still references the build machine's Qt installation"
+            exit 1
+          fi
+
+          test -d "$APP/Contents/Frameworks/QtCore.framework"
+          test -d "$APP/Contents/Frameworks/QtQuick.framework"
+          echo "Qt deployment verification passed"
 
       - name: Create Sparkle update archive and appcast
         if: startsWith(github.ref, 'refs/tags/v')

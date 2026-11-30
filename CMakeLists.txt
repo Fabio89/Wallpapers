@@ -98,15 +98,6 @@ if (APPLE)
             src/GUI/Updater_MacOS.mm
             PROPERTIES COMPILE_OPTIONS "-fobjc-arc"
     )
-
-    add_custom_command(TARGET WallpapersApp POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E make_directory
-            "$<TARGET_BUNDLE_DIR:WallpapersApp>/Contents/Helpers"
-
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "$<TARGET_FILE:WallpaperService>"
-            "$<TARGET_BUNDLE_DIR:WallpapersApp>/Contents/Helpers/WallpaperService"
-    )
 else ()
     target_sources(WallpapersApp PRIVATE
             src/GUI/Updater_NonMac.cpp
@@ -189,11 +180,15 @@ target_link_libraries(WallpaperService
 if (APPLE)
     add_dependencies(WallpapersApp WallpaperService)
 
+    target_link_options(WallpaperService PRIVATE
+            "LINKER:-rpath,@executable_path/../Frameworks"
+    )
+
     add_custom_command(TARGET WallpapersApp POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E make_directory
             "$<TARGET_BUNDLE_DIR:WallpapersApp>/Contents/Helpers"
 
-            COMMAND ${CMAKE_COMMAND} -E copy
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "$<TARGET_FILE:WallpaperService>"
             "$<TARGET_BUNDLE_DIR:WallpapersApp>/Contents/Helpers/WallpaperService"
 
