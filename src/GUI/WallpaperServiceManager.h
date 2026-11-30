@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QString>
 
 class WallpaperServiceManager : public QObject
 {
@@ -26,7 +27,5 @@ signals:
     void operationFailed(const QString& error);
 
 private:
-    bool m_installed = false;
-    bool m_running = false;
-    bool m_busy = false;
+    bool m_busy{};
 };

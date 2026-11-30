@@ -2,7 +2,9 @@ cmake_minimum_required(VERSION 4.3)
 
 project(Wallpapers LANGUAGES CXX)
 
-set(WALLPAPERS_VERSION "1.0.0")
+if (NOT DEFINED WALLPAPERS_VERSION)
+    set(WALLPAPERS_VERSION "1.0.0")
+endif ()
 
 if (NOT DEFINED WALLPAPERS_BUILD_VERSION)
     set(WALLPAPERS_BUILD_VERSION "1.0.0")
@@ -37,8 +39,6 @@ add_library(WallpapersCore STATIC
         src/Core/PersistenceUtils.cpp
         src/Core/PersistenceUtils.h
         src/Core/WallpaperPlatform/WallpaperPlatform.h
-        src/GUI/WallpaperServiceManager.cpp
-        src/GUI/WallpaperServiceManager.h
         src/Core/WallpaperApplier.h
 )
 
@@ -83,20 +83,34 @@ qt_add_executable(WallpapersApp
         src/GUI/MonitorModel.cpp
         src/GUI/MonitorModel.h
         src/GUI/Updater.h
+        src/GUI/WallpaperServiceManager.h
 )
+
+add_dependencies(WallpapersApp WallpaperService)
 
 if (APPLE)
     target_sources(WallpapersApp PRIVATE
             src/GUI/Updater_MacOS.mm
+            src/GUI/WallpaperServiceManager_MacOS.mm
     )
 
     set_source_files_properties(
             src/GUI/Updater_MacOS.mm
             PROPERTIES COMPILE_OPTIONS "-fobjc-arc"
     )
+
+    add_custom_command(TARGET WallpapersApp POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory
+            "$<TARGET_BUNDLE_DIR:WallpapersApp>/Contents/Helpers"
+
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "$<TARGET_FILE:WallpaperService>"
+            "$<TARGET_BUNDLE_DIR:WallpapersApp>/Contents/Helpers/WallpaperService"
+    )
 else ()
     target_sources(WallpapersApp PRIVATE
             src/GUI/Updater_NonMac.cpp
+            src/GUI/WallpaperServiceManager_NonMac.cpp
     )
 endif ()
 
