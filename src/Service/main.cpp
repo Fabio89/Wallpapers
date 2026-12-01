@@ -37,17 +37,17 @@ int main(int argc, char* argv[])
             LOG_INFO() << "Daily selection loaded successfully";
             LOG_INFO() << "Applying daily selection";
 
-            return dailyWallpaperManager.applyDailySelection();
-        })
-        .then([](auto&&)
-        {
-            LOG_INFO() << "All wallpapers applied successfully";
-            QMetaObject::invokeMethod(qApp, [] { QCoreApplication::quit(); }, Qt::QueuedConnection);
-        })
-        .onFailed([](const std::exception& exception)
-        {
-            LOG_CRITICAL() << "Wallpaper service failed:" << exception.what();
-            QMetaObject::invokeMethod(qApp, [] { QCoreApplication::exit(3); }, Qt::QueuedConnection);
+            return dailyWallpaperManager.applyDailySelection()
+                .then([]
+                {
+                    LOG_INFO() << "All wallpapers applied successfully";
+                    QMetaObject::invokeMethod(qApp, [] { QCoreApplication::quit(); }, Qt::QueuedConnection);
+                })
+                .onFailed([](const std::exception& exception)
+                {
+                    LOG_CRITICAL() << "Wallpaper service failed:" << exception.what();
+                    QMetaObject::invokeMethod(qApp, [] { QCoreApplication::exit(3); }, Qt::QueuedConnection);
+                });
         });
 
     const int exitCode = app.exec();
