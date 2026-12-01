@@ -26,7 +26,7 @@ namespace
     }
 }
 
-void WallpaperPlatform::setWallpaper(int screen, const QUrl& imageUrl)
+bool WallpaperPlatform::setWallpaper(int screen, const QUrl& imageUrl)
 {
     const QJsonArray array{imageUrl.toString()};
     const QJsonDocument document{array};
@@ -53,4 +53,5 @@ void WallpaperPlatform::setWallpaper(int screen, const QUrl& imageUrl)
     )").arg(screen).arg(encodedUrl);
 
     executeScript(script);
+    return true;
 }

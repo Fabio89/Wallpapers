@@ -152,15 +152,21 @@ QFuture<void> DailyWallpaperManager::applyDailySelection()
         promise->finish();
     };
 
+    LOG_INFO() << "Detected screens:" << screens.size();
+    LOG_INFO() << "Available assignments:" << m_state->assignments.size();
+
     for (qsizetype i = 0; i < screens.size(); ++i)
     {
-        const QString assetId = m_state->assignments[i].assetId;
+        const int assignmentIndex = i % m_state->assignments.count();
+        const QString assetId = m_state->assignments[assignmentIndex].assetId;
 
         m_backend.ensureImageDownloaded(assetId, ImageType::Original)
-            .then([i](const QUrl& url)
+            .then(qApp, [i](const QUrl& url)
             {
                 LOG_INFO() << "Applying wallpaper to screen #" << i;
-                WallpaperPlatform::setWallpaper(i, url);
+
+                if (!WallpaperPlatform::setWallpaper(i, url))
+                    throw std::runtime_error("Failed to apply wallpaper to screen");
             })
             .then(onCompleted)
             .onFailed(onFailed);

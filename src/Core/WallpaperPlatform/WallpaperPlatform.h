@@ -5,5 +5,5 @@
 class WallpaperPlatform
 {
 public:
-    static void setWallpaper(int screen, const QUrl& imageUrl);
+    static bool setWallpaper(int screen, const QUrl& imageUrl);
 };

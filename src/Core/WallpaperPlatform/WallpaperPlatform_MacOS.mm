@@ -8,13 +8,14 @@
 #include <QFileInfo>
 #include <QUrl>
 
-void WallpaperPlatform::setWallpaper(int screen, const QUrl& imageUrl)
+bool WallpaperPlatform::setWallpaper(int screen, const QUrl& imageUrl)
 {
     NSArray<NSScreen*>* screens = NSScreen.screens;
 
-    if (screen < 0 || screen >= static_cast<int>(screens.count)) {
+    if (screen < 0 || screen >= static_cast<int>(screens.count))
+    {
         LOG_WARNING() << "Invalid screen index:" << screen;
-        return;
+        return false;
     }
 
     NSScreen* targetScreen = screens[static_cast<NSUInteger>(screen)];
@@ -22,7 +23,7 @@ void WallpaperPlatform::setWallpaper(int screen, const QUrl& imageUrl)
     if (!imageUrl.isLocalFile())
     {
         LOG_WARNING() << "Wallpaper URL is not a local file:" << imageUrl;
-        return;
+        return false;
     }
 
     const QString imagePath = imageUrl.toLocalFile();
@@ -30,7 +31,7 @@ void WallpaperPlatform::setWallpaper(int screen, const QUrl& imageUrl)
     if (!QFileInfo::exists(imagePath))
     {
         LOG_WARNING() << "Wallpaper image does not exist:" << imagePath;
-        return;
+        return false;
     }
 
     const QByteArray pathBytes = imagePath.toUtf8();
@@ -39,7 +40,7 @@ void WallpaperPlatform::setWallpaper(int screen, const QUrl& imageUrl)
     if (path == nil)
     {
         LOG_WARNING() << "Could not convert wallpaper path to NSString";
-        return;
+        return false;
     }
 
     NSURL* fileUrl = [NSURL fileURLWithPath:path];
@@ -55,6 +56,9 @@ void WallpaperPlatform::setWallpaper(int screen, const QUrl& imageUrl)
     if (error != nil)
     {
         LOG_WARNING() << "Failed to set wallpaper:"
-                   << QString::fromNSString(error.localizedDescription);
+                      << QString::fromNSString(error.localizedDescription);
+        return false;
     }
+
+    return true;
 }
